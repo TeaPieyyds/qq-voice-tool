@@ -189,10 +189,11 @@
   .sh-hist span:active{background:#e9ebef}
   .sh-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
   .sh-list.off{display:none}
-  /* 首页态（搜索框空）：把剩余高度全给热榜，不留白 */
-  .searchmask.home .sh-top{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:0}
-  .searchmask.home .sh-hot{flex:1;min-height:0;display:flex;flex-direction:column;border-bottom:0}
-  .searchmask.home .sh-hot-body{max-height:none;flex:1;min-height:0;padding-bottom:12px}
+  /* 首页态（搜索框空）：热榜作为 mask 直接子级，像 sh-list 一样撑满剩余高度 */
+  .searchmask.home .sh-hot{display:flex;flex:1 1 0;min-height:0;
+    flex-direction:column;border-bottom:0}
+  .searchmask.home .sh-hot-tabs{flex:0 0 auto}
+  .searchmask.home .sh-hot-body{flex:1 1 0;height:0;max-height:none;min-height:0;padding-bottom:12px}
   .sh-list::-webkit-scrollbar{width:0}
   .sh-item{display:flex;align-items:center;gap:10px;padding:9px 14px;
     border-bottom:1px solid #f5f6f8}
@@ -367,16 +368,16 @@
       <div class="sh-hist" id="shHist"></div>
       <div class="sh-tip on" id="shTip">输入关键词搜索音乐或音效，搜到后点「用这个」即可导入</div>
       <div class="sh-acc" id="shAcc"></div>
-      <div class="sh-hot" id="shHot">
-        <div class="sh-hot-tabs" id="shHotTabs">
-          <span class="sh-hot-tab on" data-c="0">热歌榜</span>
-          <span class="sh-hot-tab" data-c="1">飙升榜</span>
-          <span class="sh-hot-tab" data-c="2">新歌榜</span>
-          <span class="sh-hot-tab" data-c="3">原创榜</span>
-          <span class="sh-hot-n" id="shHotN"></span>
-        </div>
-        <div class="sh-hot-body" id="shHotBody"></div>
+    </div>
+    <div class="sh-hot" id="shHot">
+      <div class="sh-hot-tabs" id="shHotTabs">
+        <span class="sh-hot-tab on" data-c="0">热歌榜</span>
+        <span class="sh-hot-tab" data-c="1">飙升榜</span>
+        <span class="sh-hot-tab" data-c="2">新歌榜</span>
+        <span class="sh-hot-tab" data-c="3">原创榜</span>
+        <span class="sh-hot-n" id="shHotN"></span>
       </div>
+      <div class="sh-hot-body" id="shHotBody"></div>
     </div>
     <div class="sh-list" id="shList"></div>
     <!-- 扫码登录：直接嵌网易云自己的登录页，二维码由它渲染 -->
