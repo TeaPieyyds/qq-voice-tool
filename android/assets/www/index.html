@@ -377,7 +377,7 @@
       </div>
       <div class="sh-hot-body" id="shHotBody"></div>
     </div>
-    <div class="sh-list" id="shList"></div>
+    <div class="sh-list off" id="shList"></div>
     <!-- 扫码登录：直接嵌网易云自己的登录页，二维码由它渲染 -->
     <div class="sh-login" id="shLogin">
       <div class="sh-qrbar">
@@ -1130,6 +1130,8 @@ function shRenderHist(){
 function shOpen(){
   try{ shAccRender(); }catch(e){}
   $('#searchMask').classList.add('on');
+  /* 首页态先收起结果列表，避免空列表 flex:1 与热榜平分高度造成底部空白 */
+  try{ shSetList(''); }catch(e){}
   shLoadHist();
   /* 没有搜索内容时，展示热歌榜 */
   try{
