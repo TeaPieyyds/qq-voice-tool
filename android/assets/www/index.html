@@ -595,7 +595,7 @@ async function useAudioItem(it){
   $('#pickMeta').textContent = '读取中…';
   try{
     const f = await fetchAudioByName(it.name);
-    const { pv } = await build(f);
+    const { pv } = await build(f, it.name, it);
     S.audioPick = Object.assign({}, it, {
       dur: S.info.dur, durStr: fmtDur(S.info.dur),
       size: S.info.size, srcRate: S.info.srcRate, ch: S.info.ch
@@ -639,7 +639,7 @@ window.onAudioPicked = async (name, size)=>{
   $('#btnPick').disabled = true;
   try{
     const f = await fetchPicked(name);
-    const { pv } = await build(f);
+    const { pv } = await build(f, name || 'audio');
     const item = {
       name: name || 'audio',
       uri: '/picked:' + (name || 'audio'),
@@ -789,7 +789,40 @@ function b64(u8){
   return btoa(s);
 }
 
-async function build(file){
+/* 用已缓存的 SILK 直接组装，跳过 decode + encode（最耗时的两步） */
+async function buildFromSilk(bytes, meta){
+  if(!silk) silk = await import('/lib/index.mjs');
+  const back = await silk.decode(bytes, TARGET_RATE);
+  const n = Math.floor(back.data.length/2);
+  const f32 = new Float32Array(n);
+  const dv = new DataView(back.data.buffer, back.data.byteOffset, back.data.byteLength);
+  for(let i=0;i<n;i++) f32[i] = dv.getInt16(i*2,true)/32768;
+  const pv = wav16(f32, TARGET_RATE);
+  S.token = bytes;
+  S.info = {
+    dur: meta && meta.dur ? meta.dur : n / TARGET_RATE,
+    size: bytes.length,
+    srcRate: (meta && meta.srcRate) || 0,
+    srcDur: (meta && meta.srcDur) || 0,
+    ch: (meta && meta.ch) || 1
+  };
+  return { pv, cached: true };
+}
+
+async function build(file, cacheName, meta){
+  // 缓存命中：只做一次解码出试听，省掉 decode(原始音频) + encode(SILK)
+  if(cacheName){
+    try{
+      const b64 = Native.silkLoad(cacheName);
+      if(b64){
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+        console.log('[build] 缓存命中 ' + cacheName + ' ' + bytes.length + 'B');
+        return await buildFromSilk(bytes, meta);
+      }
+    }catch(e){ console.log('[build] 缓存读取失败 ' + e); }
+  }
   if(!silk) silk = await import('/lib/index.mjs');
   const { pcm, srcRate, srcDur, ch } = await decode(file);
   const wav = wav16(pcm, TARGET_RATE);
@@ -819,7 +852,18 @@ async function build(file){
 
   S.token = bytes;
   S.info = { dur: frames*0.02, size: bytes.length, srcRate, srcDur, ch };
-  return { pv };
+  // 落缓存，下次打开面板直接命中
+  if(cacheName){
+    try{
+      let bin = '';
+      const chunk = 0x8000;
+      for(let i=0;i<bytes.length;i+=chunk){
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk));
+      }
+      Native.silkSave(cacheName, btoa(bin));
+    }catch(e){ console.log('[build] 缓存写入失败 ' + e); }
+  }
+  return { pv, cached: false };
 }
 
 /* ---------- 交互 ---------- */
@@ -1698,9 +1742,10 @@ try{ Native.setUin(S.uin || '3911006002'); }catch(e){}
   const names = [it.name].concat(S.audioHist.map(x => x.name).filter(n => n && n !== it.name));
   for(const n of names){
     try{
+      const base0 = (n === it.name) ? S.audioPick : (S.audioHist.find(x => x.name === n) || {});
       const f = await fetchAudioByName(n);
-      const { pv } = await build(f);
-      const base = (n === it.name) ? S.audioPick : (S.audioHist.find(x => x.name === n) || {});
+      const { pv } = await build(f, n, base0);
+      const base = base0;
       S.audioPick = Object.assign({}, base, {
         dur: S.info.dur, durStr: fmtDur(S.info.dur),
         size: S.info.size, srcRate: S.info.srcRate, ch: S.info.ch
