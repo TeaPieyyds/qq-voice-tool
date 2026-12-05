@@ -188,6 +188,7 @@
     background:var(--wash);border-radius:20px;white-space:nowrap}
   .sh-hist span:active{background:#e9ebef}
   .sh-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+  .sh-list.off{display:none}
   .sh-list::-webkit-scrollbar{width:0}
   .sh-item{display:flex;align-items:center;gap:10px;padding:9px 14px;
     border-bottom:1px solid #f5f6f8}
@@ -1129,7 +1130,10 @@ function shOpen(){
   shLoadHist();
   /* 没有搜索内容时，展示热歌榜 */
   try{
-    if(!$('#shInput').value && !SH.q) shHotLoad(false);
+    const v = String($('#shInput').value || '').trim();
+    if(!v && !shListHas()) shHotLoad(false);
+    else { try{ shHotShow(false); }catch(e){} }
+    shSyncTip();
   }catch(e){}
   // \u4e0d\u62a2\u7126\u70b9\uff1a\u70b9\u8fdb\u641c\u7d22\u6846\u624d\u62ff\u7126\u70b9\uff0c\u5931\u7126\u7acb\u523b\u8fd8\u7ed9 QQ
 }
@@ -1142,12 +1146,31 @@ function shClose(){
   try{ Native.inputFocus(false); }catch(e){}
 }
 
+function shListHas(){
+  const box = $('#shList');
+  return !!(box && String(box.innerHTML).trim() && !box.classList.contains('off'));
+}
+function shSyncTip(){
+  const tip = $('#shTip');
+  if(!tip) return;
+  const q = String(($('#shInput') || {}).value || '').trim();
+  tip.classList.toggle('on', !q && !shListHas());
+}
 function shSetList(html){
   const box = $('#shList');
   if(box) box.innerHTML = html;
-  /* 列表为空才显示顶部那行提示，有内容就收掉 */
-  const tip = $('#shTip');
-  if(tip) tip.classList.toggle('on', !html || !String(html).trim());
+  const has = !!(html && String(html).trim());
+  /* 没内容就整块收起，不留白 */
+  if(box) box.classList.toggle('off', !has);
+  shSyncTip();
+}
+/* 回到「首页」：搜索框空 = 只显示热榜，旧搜索结果全部清掉 */
+function shEmptyMode(){
+  SH.q = ''; SH.page = 0; SH.maxPage = 0;
+  const box = $('#shList');
+  if(box){ box.innerHTML = ''; box.classList.add('off'); }
+  shSyncTip();
+  try{ shHotLoad(false); }catch(e){}
 }
 
 function shShowEmpty(msg){
@@ -1298,8 +1321,11 @@ window._pvPause = ()=>{ if(pvAudio){ pvAudio.pause(); shPvIcon(pvIdx,''); } };
 function shDoSearch(){
   const q = String($('#shInput').value || '').trim();
   if(!q){ Native.toast('\u5148\u8f93\u5165\u5173\u952e\u8bcd'); return; }
-  /* 搜索时自动收起热歌榜 */
+  /* 搜索时自动收起热歌榜，并清掉上一次的结果 */
   try{ shHotShow(false); }catch(e){}
+  const oldBox = $('#shList');
+  if(oldBox){ oldBox.innerHTML = ''; oldBox.classList.add('off'); }
+  shSyncTip();
   if(SH.busy) return;
   SH.busy = true;
   SH.q = q; SH.page = 0; SH.maxPage = 0;
@@ -1380,6 +1406,18 @@ $('#shInput').addEventListener('blur', ()=>{ try{ Native.inputFocus(false); }cat
 $('#shInput').addEventListener('keydown', e => {
   if(e.key === 'Enter'){ e.preventDefault(); shDoSearch(); }
   if(e.key === 'Escape'){ e.preventDefault(); shClose(); }
+});
+/* 输入框一空 → 立刻退回首页（热榜）；一有字 → 收起热榜 */
+$('#shInput').addEventListener('input', () => {
+  const v = String($('#shInput').value || '').trim();
+  if(!v){
+    shEmptyMode();
+  }else{
+    try{ shHotShow(false); }catch(e){}
+    const box = $('#shList');
+    if(box){ box.innerHTML = ''; box.classList.add('off'); }
+    shSyncTip();
+  }
 });
 $('#shHist').addEventListener('click', e => {
   const x = e.target.closest('.sh-hx');
