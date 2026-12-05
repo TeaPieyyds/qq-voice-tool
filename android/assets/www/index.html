@@ -151,7 +151,10 @@
   .sh-x::before{transform:rotate(45deg)} .sh-x::after{transform:rotate(-45deg)}
   .sh-hist{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 2px}
   .sh-hot{display:none;border-bottom:1px solid #f0f2f5;background:#fafbfc}
-  .sh-hot.on{display:block}
+  /* 热榜只要显示出来，就撑满剩余高度（不依赖 home 类，任何入口都一致） */
+  .sh-hot.on{display:flex;flex:1 1 0;min-height:0;flex-direction:column;border-bottom:0}
+  .sh-hot.on .sh-hot-tabs{flex:0 0 auto}
+  .sh-hot.on .sh-hot-body{flex:1 1 0;height:0;max-height:none;min-height:0;padding-bottom:12px}
   .sh-hot-tabs{display:flex;align-items:center;gap:4px;padding:7px 10px 5px;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .sh-hot-tab{flex:0 0 auto;font-size:11.5px;color:#8b9199;padding:3px 9px;border-radius:10px;background:#eef1f4}
   .sh-hot-tab.on{color:#fff;background:#fe5d64;font-weight:600}
@@ -189,11 +192,6 @@
   .sh-hist span:active{background:#e9ebef}
   .sh-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
   .sh-list.off{display:none}
-  /* 首页态（搜索框空）：热榜作为 mask 直接子级，像 sh-list 一样撑满剩余高度 */
-  .searchmask.home .sh-hot{display:flex;flex:1 1 0;min-height:0;
-    flex-direction:column;border-bottom:0}
-  .searchmask.home .sh-hot-tabs{flex:0 0 auto}
-  .searchmask.home .sh-hot-body{flex:1 1 0;height:0;max-height:none;min-height:0;padding-bottom:12px}
   .sh-list::-webkit-scrollbar{width:0}
   .sh-item{display:flex;align-items:center;gap:10px;padding:9px 14px;
     border-bottom:1px solid #f5f6f8}
