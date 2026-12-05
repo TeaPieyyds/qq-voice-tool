@@ -620,6 +620,71 @@ final class Panel {
                     + "}";
         }
 
+        /* ---------- SILK 缓存：跳过最耗时的编码 ---------- */
+        private java.io.File silkDir() {
+            java.io.File d = new java.io.File(ctx.getFilesDir(), "silk");
+            if (!d.exists()) d.mkdirs();
+            return d;
+        }
+        private String silkKey(String name) {
+            try {
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+                byte[] h = md.digest(String.valueOf(name).getBytes("UTF-8"));
+                StringBuilder b = new StringBuilder();
+                for (byte x : h) b.append(String.format("%02x", x));
+                return b.toString();
+            } catch (Exception e) {
+                return String.valueOf(name.hashCode());
+            }
+        }
+
+        /** 读缓存：返回 base64(SILK)，没有则返回空串 */
+        @JavascriptInterface
+        public String silkLoad(String name) {
+            try {
+                java.io.File f = new java.io.File(silkDir(), silkKey(name) + ".silk");
+                if (!f.exists() || f.length() <= 0) return "";
+                java.io.FileInputStream is = new java.io.FileInputStream(f);
+                byte[] buf = new byte[(int) f.length()];
+                int off = 0, r;
+                while (off < buf.length && (r = is.read(buf, off, buf.length - off)) > 0) off += r;
+                is.close();
+                android.util.Log.i(TAG, "silkLoad 命中 " + name + " " + off + "B");
+                return android.util.Base64.encodeToString(buf, android.util.Base64.NO_WRAP);
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "silkLoad " + e);
+                return "";
+            }
+        }
+
+        /** 写缓存：b64 为 SILK 的 base64 */
+        @JavascriptInterface
+        public void silkSave(String name, String b64) {
+            try {
+                byte[] raw = android.util.Base64.decode(b64, android.util.Base64.NO_WRAP);
+                java.io.File f = new java.io.File(silkDir(), silkKey(name) + ".silk");
+                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                fo.write(raw);
+                fo.flush();
+                fo.close();
+                android.util.Log.i(TAG, "silkSave " + name + " " + raw.length + "B");
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "silkSave " + e);
+            }
+        }
+
+        /** 清空所有 SILK 缓存 */
+        @JavascriptInterface
+        public void silkClear() {
+            try {
+                java.io.File[] fs = silkDir().listFiles();
+                if (fs != null) for (java.io.File f : fs) f.delete();
+                android.util.Log.i(TAG, "silkClear 完成");
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "silkClear " + e);
+            }
+        }
+
         @JavascriptInterface
         public void requestPerm() {
             svc.runOnUi(() -> {
