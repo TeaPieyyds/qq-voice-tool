@@ -1,26 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.slk.voicehelper"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="47"
+    android:versionName="3.33">
 
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:label="QQ语音助手"
+        android:label="语音球"
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
 
+        <!-- 桌面入口：申请悬浮窗权限 -> 启服务 -> 退出 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden">
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 面板已经是 overlay 窗口了，不再需要 PanelActivity -->
+
+        <!-- 选文件中转：透明无布局，只负责起系统选择器并回传字节 -->
+        <activity
+            android:name=".PickActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <!-- 悬浮球常驻服务 -->
+        <service
+            android:name=".FloatService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating voice replacement ball" />
+        </service>
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
